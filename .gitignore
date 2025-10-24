@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+videos/
+salidas/
+runs/
+models/
+stubs/
