@@ -69,8 +69,10 @@ class CameraMovementEstimator():
                 **self.lk_params,
             )
 
-            max_distance = 0
+            # Calcular el movimiento promedio de todos los features detectados
             camera_movement_x, camera_movement_y = 0, 0
+            valid_features_count = 0
+            
             for i, (new, old) in enumerate(zip(new_features, old_features)):
                 new_features_point = new.ravel()
                 old_features_point = old.ravel()
@@ -80,12 +82,20 @@ class CameraMovementEstimator():
                     old_features_point
                 )
 
-                if distance > max_distance:
-                    camera_movement_x, camera_movement_y = measure_xy_distance(old_features_point, new_features_point)
-                    
-            if max_distance > self.minimum_distance:
+                if distance > self.minimum_distance:
+                    feature_movement_x, feature_movement_y = measure_xy_distance(old_features_point, new_features_point)
+                    camera_movement_x += feature_movement_x
+                    camera_movement_y += feature_movement_y
+                    valid_features_count += 1
+            
+            # Si hay features válidos, calcular el promedio
+            if valid_features_count > 0:
+                camera_movement_x /= valid_features_count
+                camera_movement_y /= valid_features_count
                 camera_movement[frame_num] = [camera_movement_x, camera_movement_y]
-                old_features = cv2.goodFeaturesToTrack(frame_gray, **self.features)
+            
+            # Actualizar las características para el siguiente frame independientemente del movimiento
+            old_features = cv2.goodFeaturesToTrack(frame_gray, **self.features)
 
             old_gray = frame_gray.copy()
 
@@ -107,7 +117,7 @@ class CameraMovementEstimator():
                 overlay,
                 (frame.shape[1]-500, 0),
                 (frame.shape[1], 100),
-                (255,255),
+                (255,255,255),
                 -1
             )
             alpha = 0.6
